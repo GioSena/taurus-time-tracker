@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taurus Healthcare — Time Tracker</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #1D9E75;
+    --green-dark: #0F6E56;
+    --green-light: #E1F5EE;
+    --green-border: #5DCAA5;
+    --bg: #f8f9fa;
+    --surface: #ffffff;
+    --border: #e2e4e7;
+    --text: #1a1a1a;
+    --text-secondary: #6b7280;
+    --danger: #E24B4A;
+    --danger-light: #FCEBEB;
+    --amber-light: #FAEEDA;
+    --amber-text: #633806;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 15px; min-height: 100vh; }
+  .nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+  .nav-logo { font-size: 15px; font-weight: 600; }
+  .nav-logo span { color: var(--green); }
+  .nav-tabs { display: flex; gap: 4px; }
+  .tab-btn { padding: 7px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: transparent; cursor: pointer; font-size: 13px; color: var(--text-secondary); font-family: inherit; }
+  .tab-btn.active { background: var(--green); color: #fff; border-color: var(--green); font-weight: 500; }
+  .view { display: none; max-width: 720px; margin: 0 auto; padding: 32px 20px; }
+  .view.active { display: block; }
+  .view-title { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+  .view-sub { font-size: 13px; color: var(--text-secondary); margin-bottom: 24px; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+  input, select, textarea { border: 1px solid var(--border); border-radius: var(--radius); padding: 9px 12px; font-size: 14px; background: var(--surface); color: var(--text); width: 100%; font-family: inherit; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--green); outline-offset: 1px; border-color: var(--green); }
+  textarea { resize: vertical; }
+  .tasks-header { display: grid; grid-template-columns: 1fr 150px 90px 36px; gap: 8px; margin-bottom: 6px; padding: 0 2px; }
+  .tasks-header span { font-size: 11px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; }
+  .task-row { display: grid; grid-template-columns: 1fr 150px 90px 36px; gap: 8px; margin-bottom: 8px; align-items: center; }
+  .remove-btn { width: 34px; height: 36px; border: 1px solid var(--border); border-radius: var(--radius); background: transparent; cursor: pointer; font-size: 18px; color: var(--text-secondary); display: flex; align-items: center; justify-content: center; line-height: 1; }
+  .remove-btn:hover { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
+  .add-task-btn { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px dashed var(--border); border-radius: var(--radius); background: transparent; cursor: pointer; font-size: 13px; color: var(--text-secondary); font-family: inherit; margin-top: 4px; }
+  .add-task-btn:hover { background: var(--green-light); border-color: var(--green-border); color: var(--green-dark); }
+  .submit-btn { width: 100%; padding: 12px; background: var(--green); border: none; border-radius: var(--radius); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 20px; font-family: inherit; }
+  .submit-btn:hover { background: var(--green-dark); }
+  .submit-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+  .success-msg { display: none; background: var(--green-light); border: 1px solid var(--green-border); border-radius: var(--radius); padding: 14px 18px; font-size: 14px; color: var(--green-dark); margin-top: 14px; font-weight: 500; }
+  .error-msg { display: none; background: var(--danger-light); border: 1px solid var(--danger); border-radius: var(--radius); padding: 14px 18px; font-size: 14px; color: var(--danger); margin-top: 14px; }
+  .pin-screen { max-width: 340px; margin: 60px auto; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 36px 32px; }
+  .pin-screen h2 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  .pin-screen p { font-size: 13px; color: var(--text-secondary); margin-bottom: 20px; }
+  .pin-input { text-align: center; font-size: 24px; letter-spacing: 8px; width: 100%; padding: 10px; margin-bottom: 10px; }
+  .pin-btn { width: 100%; padding: 11px; background: var(--green); border: none; border-radius: var(--radius); color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .pin-hint { font-size: 11px; color: var(--text-secondary); margin-top: 14px; }
+  .pin-error { color: var(--danger); font-size: 13px; margin-top: 10px; display: none; }
+  .dashboard { display: none; }
+  .dashboard.active { display: block; }
+  .dash-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+  .dash-title { font-size: 20px; font-weight: 600; }
+  .dash-sub { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+  .export-btn { padding: 8px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); cursor: pointer; font-size: 13px; color: var(--text-secondary); font-family: inherit; }
+  .export-btn:hover { background: var(--bg); }
+  .filters { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; align-items: flex-end; }
+  .filters .form-group { flex: 1; min-width: 130px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .stat-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
+  .stat-val { font-size: 26px; font-weight: 600; }
+  .section-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; margin-bottom: 16px; }
+  .section-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; }
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .bar-label { width: 170px; font-size: 13px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+  .bar-bg { flex: 1; height: 8px; background: var(--bg); border-radius: 4px; }
+  .bar-fill { height: 8px; border-radius: 4px; transition: width 0.5s ease; }
+  .bar-val { width: 48px; text-align: right; font-size: 13px; color: var(--text-secondary); }
+  .gap-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .gap-row:last-child { border-bottom: none; }
+  .badge { display: inline-block; padding: 2px 10px; border-radius: 100px; font-size: 11px; font-weight: 600; }
+  .badge-amber { background: var(--amber-light); color: var(--amber-text); }
+  .no-data { text-align: center; padding: 30px; color: var(--text-secondary); font-size: 14px; }
+  .config-banner { background: var(--amber-light); border: 1px solid #EF9F27; border-radius: var(--radius); padding: 12px 16px; font-size: 13px; color: var(--amber-text); margin-bottom: 20px; line-height: 1.6; }
+  @media (max-width: 540px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .task-row, .tasks-header { grid-template-columns: 1fr 100px 70px 34px; }
+    .bar-label { width: 110px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-logo"><span>Taurus</span> Healthcare — Time Tracker</div>
+  <div class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('staff', this)">&#128336; Log time</button>
+    <button class="tab-btn" onclick="switchTab('manager', this)">&#128200; Manager view</button>
+  </div>
+</nav>
+
+<div id="staff-view" class="view active">
+  <div id="config-banner" class="config-banner" style="display:none">
+    <strong>Setup needed:</strong> Open this file in Notepad, find <code>SCRIPT_URL</code> and replace the placeholder with your Apps Script Web App URL. Also update <code>SECRET_KEY</code> to match the one in your Apps Script.
+  </div>
+  <p class="view-title">Daily time log</p>
+  <p class="view-sub">Record your tasks and hours for the day. Should take under 2 minutes.</p>
+  <div class="form-grid">
+    <div class="form-group">
+      <label>Your name</label>
+      <input type="text" id="staff-name" placeholder="First and last name" autocomplete="name">
+    </div>
+    <div class="form-group">
+      <label>Date</label>
+      <input type="date" id="log-date">
+    </div>
+    <div class="form-group">
+      <label>Department</label>
+      <select id="dept-select" onchange="updateTaskCategories()">
+        <option value="">— select your department —</option>
+        <option>HR</option><option>Finance</option><option>IT</option><option>Operations</option>
+        <option>Training Hub</option><option>Enhanced Access</option><option>PCN / PCN ARRS</option>
+        <option>OOH</option><option>Central Services</option><option>Quality &amp; IG</option>
+        <option>PCA &amp; Data</option><option>Talk Wellbeing</option><option>Salaried GPs</option>
+        <option>Much Birch Surgery</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Location</label>
+      <select id="location-select">
+        <option value="">— select location —</option>
+        <option>Nelson House</option><option>Home working</option>
+        <option>Enhanced access hubs</option><option>Seven Day Service Hubs</option>
+        <option>Station Medical Centre</option><option>Much Birch Surgery</option>
+        <option>Remote working</option><option>Other / community</option>
+      </select>
+    </div>
+  </div>
+  <div>
+    <label style="display:block; margin-bottom:10px">Tasks &amp; time</label>
+    <div class="tasks-header">
+      <span>Task / activity</span><span>Category</span><span>Hours</span><span></span>
+    </div>
+    <div id="task-rows"></div>
+    <button class="add-task-btn" onclick="addTaskRow()">+ Add another task</button>
+  </div>
+  <div class="form-group" style="margin-top: 20px">
+    <label>Notes (optional)</label>
+    <textarea id="notes" rows="2" placeholder="Anything worth flagging about today?"></textarea>
+  </div>
+  <button class="submit-btn" id="submit-btn" onclick="submitLog()">Submit today's log</button>
+  <div class="success-msg" id="success-msg">&#10003; Logged successfully — thank you!</div>
+  <div class="error-msg" id="error-msg">Something went wrong. Please try again or contact IT.</div>
+</div>
+
+<div id="manager-view" class="view">
+  <div class="pin-screen" id="pin-screen">
+    <div style="font-size:36px;margin-bottom:12px">&#128274;</div>
+    <h2>Manager access</h2>
+    <p>Enter your PIN to view the aggregated team dashboard. Individual entries are not shown.</p>
+    <input class="pin-input" type="password" id="pin-input" maxlength="4" placeholder="••••"
+      onkeydown="if(event.key==='Enter') checkPin()">
+    <button class="pin-btn" onclick="checkPin()">Enter dashboard</button>
+    <div class="pin-error" id="pin-error">Incorrect PIN — please try again.</div>
+    <p class="pin-hint">The PIN is verified securely — it is not stored in this page.</p>
+  </div>
+
+  <div class="dashboard" id="dashboard">
+    <div class="dash-header">
+      <div>
+        <div class="dash-title">Team dashboard</div>
+        <div class="dash-sub">Aggregated view — no individual entries shown</div>
+      </div>
+      <button class="export-btn" onclick="exportCSV()">&#8595; Export CSV</button>
+    </div>
+    <div class="filters">
+      <div class="form-group">
+        <label>Department</label>
+        <select id="filter-dept" onchange="renderDashboard()">
+          <option value="">All departments</option>
+          <option>HR</option><option>Finance</option><option>IT</option><option>Operations</option>
+          <option>Training Hub</option><option>Enhanced Access</option><option>PCN / PCN ARRS</option>
+          <option>OOH</option><option>Central Services</option><option>Quality &amp; IG</option>
+          <option>PCA &amp; Data</option><option>Talk Wellbeing</option><option>Salaried GPs</option>
+          <option>Much Birch Surgery</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>From</label>
+        <input type="date" id="filter-from" onchange="renderDashboard()">
+      </div>
+      <div class="form-group">
+        <label>To</label>
+        <input type="date" id="filter-to" onchange="renderDashboard()">
+      </div>
+      <button class="export-btn" onclick="loadData()" style="align-self:flex-end">&#8635; Refresh</button>
+    </div>
+    <div class="stat-grid" id="stat-grid"><div class="no-data">Loading...</div></div>
+    <div class="section-card">
+      <div class="section-title">Hours by department</div>
+      <div id="dept-chart"><div class="no-data">Loading...</div></div>
+    </div>
+    <div class="section-card">
+      <div class="section-title">Top task categories</div>
+      <div id="task-chart"><div class="no-data">Loading...</div></div>
+    </div>
+    <div class="section-card">
+      <div class="section-title">Submission gaps — weekdays with no entries</div>
+      <div id="gap-section"><div class="no-data">Loading...</div></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// =============================================================
+//  CONFIGURATION — update both values before deploying
+//  SECRET_KEY must exactly match the one in your Apps Script
+// =============================================================
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyz5zdH3Oi25GnarNqOh5uH-ut4xzXmUn_ZlPJpRM6pVQvGL6-Rpd7-UEWVGRyoP-EA/exec";
+const SECRET_KEY = "taurus-2026-secret";
+// =============================================================
+// NOTE: The manager PIN is NOT stored here — it lives only
+// in the Apps Script, so it cannot be found by viewing source.
+// =============================================================
+
+const TASK_CATEGORIES = {
+  "HR":["Recruitment","Onboarding","Employee relations","Training & development","Payroll admin","Policy & compliance","Meetings & admin","Other"],
+  "Finance":["Invoicing","Reporting","Reconciliation","Payroll processing","Budget management","Audit prep","Meetings & admin","Other"],
+  "IT":["System support","Infrastructure","Digital projects","Cybersecurity","User training","Vendor management","Meetings & admin","Other"],
+  "Operations":["Service delivery","Scheduling","Coordination","Reporting","Quality checks","Staff communications","Meetings & admin","Other"],
+  "Training Hub":["Training delivery","Curriculum development","Educator support","Apprenticeship support","External liaison","Admin","Meetings & admin","Other"],
+  "Enhanced Access":["Patient consultations","Clinical admin","Triage","Medication review","Reception support","Documentation","Meetings & admin","Other"],
+  "PCN / PCN ARRS":["Patient-facing care","Care coordination","Social prescribing","Pharmacy work","Health coaching","Safeguarding","Meetings & admin","Other"],
+  "OOH":["Clinical dispatch","Clinical support","Patient transport","Overnight nursing","Admin","Handover","Meetings & admin","Other"],
+  "Central Services":["Communications","General admin","Facilities","Reception","Reporting","Project support","Meetings & admin","Other"],
+  "Quality & IG":["Governance","Audit","Compliance review","Incident management","IG queries","Policy development","Meetings & admin","Other"],
+  "PCA & Data":["Data analysis","Reporting","System development","Stakeholder liaison","Data quality","Strategy","Meetings & admin","Other"],
+  "Talk Wellbeing":["Client sessions","Assessment","Group work","Case notes","Partnership working","Training","Meetings & admin","Other"],
+  "Salaried GPs":["Consultations","Home visits","Correspondence & admin","Teaching","Clinical meetings","On-call","Meetings & admin","Other"],
+  "Much Birch Surgery":["Patient appointments","Dispensary","Reception","Nursing","Admin","Secretarial work","Meetings & admin","Other"]
+};
+const DEFAULT_CATS = ["Clinical work","Admin","Meetings & admin","Training","Other"];
+
+let allLogs = [];
+let managerPin = "";
+
+function switchTab(name, btn) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById(name + "-view").classList.add("active");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("log-date").value = new Date().toISOString().slice(0, 10);
+  addTaskRow();
+  if (SCRIPT_URL === "YOUR_APPS_SCRIPT_WEB_APP_URL_HERE") {
+    document.getElementById("config-banner").style.display = "block";
+  }
+});
+
+function updateTaskCategories() {
+  const dept = document.getElementById("dept-select").value;
+  const cats = TASK_CATEGORIES[dept] || DEFAULT_CATS;
+  document.querySelectorAll(".cat-select").forEach(s => {
+    const cur = s.value;
+    s.innerHTML = `<option value="">Category</option>` +
+      cats.map(c => `<option${c === cur ? " selected" : ""}>${c}</option>`).join("");
+  });
+}
+
+function addTaskRow() {
+  const dept = document.getElementById("dept-select").value;
+  const cats = TASK_CATEGORIES[dept] || DEFAULT_CATS;
+  const id = "tr" + Date.now();
+  const div = document.createElement("div");
+  div.className = "task-row"; div.id = id;
+  div.innerHTML = `
+    <input type="text" placeholder="Describe the task" class="task-desc">
+    <select class="cat-select"><option value="">Category</option>${cats.map(c=>`<option>${c}</option>`).join("")}</select>
+    <input type="number" min="0.25" max="16" step="0.25" placeholder="hrs" class="task-hrs">
+    <button class="remove-btn" onclick="document.getElementById('${id}').remove()" aria-label="Remove">&times;</button>`;
+  document.getElementById("task-rows").appendChild(div);
+}
+
+async function submitLog() {
+  const name = document.getElementById("staff-name").value.trim();
+  const date = document.getElementById("log-date").value;
+  const dept = document.getElementById("dept-select").value;
+  const loc  = document.getElementById("location-select").value;
+  if (!name || !date || !dept) { alert("Please fill in your name, date, and department."); return; }
+  const tasks = [];
+  document.querySelectorAll(".task-row").forEach(r => {
+    const desc = r.querySelector(".task-desc").value.trim();
+    const cat  = r.querySelector(".cat-select").value;
+    const hrs  = parseFloat(r.querySelector(".task-hrs").value) || 0;
+    if (desc && hrs > 0) tasks.push({ desc, cat: cat || "Other", hrs });
+  });
+  if (tasks.length === 0) { alert("Please add at least one task with a description and hours."); return; }
+  const entry = {
+    secretKey: SECRET_KEY,
+    id: Date.now(), name, date, dept, loc, tasks,
+    totalHrs: Math.round(tasks.reduce((a, t) => a + t.hrs, 0) * 100) / 100,
+    notes: document.getElementById("notes").value.trim()
+  };
+  const btn = document.getElementById("submit-btn");
+  btn.disabled = true; btn.textContent = "Submitting...";
+  document.getElementById("error-msg").style.display = "none";
+  try {
+    await fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "application/json" }, body: JSON.stringify(entry) });
+    document.getElementById("success-msg").style.display = "block";
+    document.getElementById("staff-name").value = "";
+    document.getElementById("dept-select").value = "";
+    document.getElementById("location-select").value = "";
+    document.getElementById("notes").value = "";
+    document.getElementById("task-rows").innerHTML = "";
+    addTaskRow();
+    setTimeout(() => { document.getElementById("success-msg").style.display = "none"; }, 4000);
+  } catch (err) {
+    document.getElementById("error-msg").style.display = "block";
+  } finally {
+    btn.disabled = false; btn.textContent = "Submit today's log";
+  }
+}
+
+async function checkPin() {
+  const pin = document.getElementById("pin-input").value;
+  document.getElementById("pin-error").style.display = "none";
+  try {
+    const res = await fetch(`${SCRIPT_URL}?pin=${encodeURIComponent(pin)}`);
+    const json = await res.json();
+    if (json.result === "success") {
+      managerPin = pin;
+      document.getElementById("pin-screen").style.display = "none";
+      document.getElementById("dashboard").classList.add("active");
+      const now = new Date();
+      const y = now.getFullYear(), m = String(now.getMonth() + 1).padStart(2, "0");
+      document.getElementById("filter-from").value = `${y}-${m}-01`;
+      document.getElementById("filter-to").value = now.toISOString().slice(0, 10);
+      allLogs = json.data.map(parseRow);
+      renderDashboard();
+    } else {
+      document.getElementById("pin-error").style.display = "block";
+      document.getElementById("pin-input").value = "";
+    }
+  } catch(err) {
+    document.getElementById("pin-error").textContent = "Could not connect. Check your setup.";
+    document.getElementById("pin-error").style.display = "block";
+  }
+}
+
+function parseRow(row) {
+  return {
+    name: row["Name"],
+    date: row["Date"] ? new Date(row["Date"]).toISOString().slice(0, 10) : "",
+    dept: row["Department"],
+    loc:  row["Location"],
+    tasks: Array.isArray(row["Tasks"]) ? row["Tasks"] : [],
+    totalHrs: parseFloat(row["Total Hours"]) || 0,
+    notes: row["Notes"]
+  };
+}
+
+async function loadData() {
+  try {
+    const res = await fetch(`${SCRIPT_URL}?pin=${encodeURIComponent(managerPin)}`);
+    const json = await res.json();
+    if (json.result === "success") { allLogs = json.data.map(parseRow); renderDashboard(); }
+  } catch(err) {
+    document.getElementById("stat-grid").innerHTML = `<div class="no-data">Could not load data. Check your connection.</div>`;
+  }
+}
+
+function getFiltered() {
+  const dept = document.getElementById("filter-dept").value;
+  const from = document.getElementById("filter-from").value;
+  const to   = document.getElementById("filter-to").value;
+  return allLogs.filter(l => {
+    if (dept && l.dept !== dept) return false;
+    if (from && l.date < from)   return false;
+    if (to   && l.date > to)     return false;
+    return true;
+  });
+}
+
+function renderDashboard() {
+  const data = getFiltered();
+  const totalHrs = data.reduce((a, l) => a + l.totalHrs, 0);
+  const days  = [...new Set(data.map(l => l.date))];
+  const depts = [...new Set(data.map(l => l.dept))];
+  const avgPerDay = days.length ? totalHrs / days.length : 0;
+
+  document.getElementById("stat-grid").innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total hours logged</div><div class="stat-val">${totalHrs.toFixed(1)}</div></div>
+    <div class="stat-card"><div class="stat-label">Submissions</div><div class="stat-val">${data.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Active departments</div><div class="stat-val">${depts.length}</div></div>
+    <div class="stat-card"><div class="stat-label">Avg hrs / day</div><div class="stat-val">${avgPerDay.toFixed(1)}</div></div>`;
+
+  const COLORS = ["#1D9E75","#5DCAA5","#378ADD","#85B7EB","#7F77DD","#AFA9EC","#EF9F27","#FAC775"];
+
+  const deptTotals = {};
+  data.forEach(l => { deptTotals[l.dept] = (deptTotals[l.dept] || 0) + l.totalHrs; });
+  const sortedDepts = Object.entries(deptTotals).sort((a,b) => b[1]-a[1]);
+  const maxDept = Math.max(...Object.values(deptTotals), 1);
+  document.getElementById("dept-chart").innerHTML = sortedDepts.length === 0
+    ? '<div class="no-data">No data for this filter yet.</div>'
+    : sortedDepts.map(([d,h],i) => `<div class="bar-row"><div class="bar-label" title="${d}">${d}</div><div class="bar-bg"><div class="bar-fill" style="width:${Math.round(h/maxDept*100)}%;background:${COLORS[i%COLORS.length]}"></div></div><div class="bar-val">${h.toFixed(1)}h</div></div>`).join("");
+
+  const catTotals = {};
+  data.forEach(l => l.tasks.forEach(t => { catTotals[t.cat] = (catTotals[t.cat] || 0) + t.hrs; }));
+  const sortedCats = Object.entries(catTotals).sort((a,b) => b[1]-a[1]).slice(0, 10);
+  const maxCat = Math.max(...Object.values(catTotals), 1);
+  document.getElementById("task-chart").innerHTML = sortedCats.length === 0
+    ? '<div class="no-data">No task data yet.</div>'
+    : sortedCats.map(([c,h],i) => `<div class="bar-row"><div class="bar-label" title="${c}">${c}</div><div class="bar-bg"><div class="bar-fill" style="width:${Math.round(h/maxCat*100)}%;background:${COLORS[i%COLORS.length]}"></div></div><div class="bar-val">${h.toFixed(1)}h</div></div>`).join("");
+
+  const from = document.getElementById("filter-from").value;
+  const to   = document.getElementById("filter-to").value;
+  if (from && to) {
+    const loggedDays = new Set(data.map(l => l.date));
+    const gaps = [];
+    let cur = new Date(from + "T12:00:00");
+    const end = new Date(to + "T12:00:00");
+    while (cur <= end) {
+      const d = cur.toISOString().slice(0, 10);
+      if (cur.getDay() !== 0 && cur.getDay() !== 6 && !loggedDays.has(d)) gaps.push(d);
+      cur.setDate(cur.getDate() + 1);
+    }
+    document.getElementById("gap-section").innerHTML = gaps.length === 0
+      ? '<p style="font-size:13px;color:#085041;font-weight:500">&#10003; No weekday gaps — great compliance.</p>'
+      : gaps.slice(0,12).map(d => `<div class="gap-row"><span>${new Date(d+"T12:00:00").toLocaleDateString("en-GB",{weekday:"short",day:"numeric",month:"short"})}</span><span class="badge badge-amber">No entries</span></div>`).join("")
+        + (gaps.length > 12 ? `<p style="font-size:12px;color:var(--text-secondary);margin-top:10px">…and ${gaps.length-12} more gaps</p>` : "");
+  } else {
+    document.getElementById("gap-section").innerHTML = '<p style="font-size:13px;color:var(--text-secondary)">Set a date range to see gaps.</p>';
+  }
+}
+
+function exportCSV() {
+  const data = getFiltered();
+  if (data.length === 0) { alert("No data to export."); return; }
+  const deptTotals = {}, catTotals = {};
+  data.forEach(l => {
+    deptTotals[l.dept] = (deptTotals[l.dept] || 0) + l.totalHrs;
+    l.tasks.forEach(t => { catTotals[t.cat] = (catTotals[t.cat] || 0) + t.hrs; });
+  });
+  let csv = "Taurus Healthcare Time Tracker — Export\n\n";
+  csv += `Total hours,${data.reduce((a,l)=>a+l.totalHrs,0).toFixed(2)}\nSubmissions,${data.length}\n\n`;
+  csv += "Hours by department\nDepartment,Total Hours\n" + Object.entries(deptTotals).sort((a,b)=>b[1]-a[1]).map(([d,h])=>`"${d}",${h.toFixed(2)}`).join("\n");
+  csv += "\n\nHours by task category\nCategory,Total Hours\n" + Object.entries(catTotals).sort((a,b)=>b[1]-a[1]).map(([c,h])=>`"${c}",${h.toFixed(2)}`).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv"}));
+  a.download = "taurus_time_tracker_export.csv";
+  a.click();
+}
+</script>
+</body>
+</html>
